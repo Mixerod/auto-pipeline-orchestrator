@@ -1,0 +1,35 @@
+{
+  "slug": "vi-du-da-engine",
+  "title": "Ví dụ · Pipeline đa-engine (generic)",
+  "repo_root": "C:/duong/dan/toi/repo",
+  "out_dir": "pipelines",
+  "default_engine": "claude",
+  "engines": {
+    "gemini": { "exe": "gemini", "argv": ["-i", "{LAUNCH}", "--yolo"] }
+  },
+  "anti_hijack_files": ["SKILL.md", "research-briefs", "CLAUDE.md", "AGENTS.md"],
+  "min_bytes": 400,
+  "tasks": [
+    {
+      "id": "1",
+      "label": "Khao sat thi truong",
+      "engine": "claude",
+      "output": "research/01-market-survey.md",
+      "prompt_text": "Nghiên cứu web về <chủ đề X>. Viết file Markdown tiếng Việt gồm: 5 đối thủ chính, điểm mạnh/yếu, bảng so sánh tính năng, nguồn trích dẫn URL. Tự chứa, không hỏi lại."
+    },
+    {
+      "id": "2",
+      "label": "Phac thao kien truc",
+      "engine": "agy",
+      "output": "research/02-architecture-draft.md",
+      "prompt_text": "Đề xuất kiến trúc cho <hệ thống Y>: sơ đồ thành phần (mô tả text), lựa chọn stack + lý do, rủi ro & cách giảm thiểu, các quyết định đánh đổi. Markdown tiếng Việt, tự chứa."
+    },
+    {
+      "id": "3",
+      "label": "Sinh mau code",
+      "engine": "gemini",
+      "output": "research/03-code-sample.md",
+      "prompt_text": "Viết mẫu code minh hoạ cho <tính năng Z> kèm giải thích từng phần và cách chạy. Markdown tiếng Việt, tự chứa, không phụ thuộc ngữ cảnh repo khác."
+    }
+  ]
+}
