@@ -39,16 +39,23 @@ pipelines/<slug>/
   "title": "<Tieu de pipeline>",
   "repo_root": "<C:/duong/dan/tuyet/doi/repo>",
   "out_dir": "pipelines",
-  "default_engine": "<claude|agy|gemini — engine mac dinh, do NGUOI DUNG chon>",
+  "default_engine": "<claude|agy|codex — engine mac dinh, do NGUOI DUNG chon>",
+  "context_limit": {
+    "codex": 254000,
+    "agy": 1000000,
+    "claude": 200000
+  },
+  "rules_file": "<path/to/rules.md — tuy chon: chen vao dau prompt moi task>",
   "anti_hijack_files": ["SKILL.md", "research-briefs", "CLAUDE.md", "AGENTS.md"],
   "min_bytes": 400,
   "tasks": [
     {
       "id": "1",
       "label": "<nhan ngan khong dau>",
-      "engine": "<claude|agy|gemini — NGUOI DUNG chon; bo field nay de dung default_engine>",
+      "engine": "<claude|agy|codex — NGUOI DUNG chon; bo field nay de dung default_engine>",
       "output": "<docs/<chu-de>/01-mo-ta.md>",
-      "prompt_text": "<chi dan day du, tu chua — xem template muc 2>"
+      "prompt_text": "<chi dan day du, tu chua — xem template muc 2>",
+      "read_files": ["<docs/ref.md — tuy chon: danh sach file can doc de check context_limit>"]
     },
     {
       "id": "2",
@@ -64,7 +71,7 @@ pipelines/<slug>/
 Tuỳ chọn — override flag / đổi headless cho engine (KHÔNG cần sửa `.py`):
 ```json
   "engines": {
-    "gemini": { "exe": "gemini", "argv": ["-p", "{LAUNCH}", "--yolo"] },
+    "codex":  { "exe": "codex",  "argv": ["exec", "{LAUNCH}", "--yolo"] },
     "agy":    { "exe": "agy",    "argv": ["-p", "{LAUNCH}", "--dangerously-skip-permissions"] }
   }
 ```

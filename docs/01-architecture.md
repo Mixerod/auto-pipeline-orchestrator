@@ -6,7 +6,7 @@ Tài liệu này giải thích **cách** pipeline hoạt động và **vì sao**
 ## 1. Mục tiêu
 
 Đưa **1 yêu cầu bất kỳ** → Claude tự chia thành N task độc lập → mỗi task chạy trong **1 ô
-Windows Terminal** bằng một phiên agent CLI riêng (claude / agy / gemini), interactive +
+Windows Terminal** bằng một phiên agent CLI riêng (claude / agy / codex), interactive +
 auto-accept → mỗi ô tự ghi file kết quả và tự cập nhật bảng tiến độ. Người điều phối **buông
 tay** sau khi kích hoạt (fire-and-forget). **Claude (trợ lý) không theo dõi** → tiết kiệm token.
 
@@ -24,7 +24,7 @@ spec.json ──scaffold.py──► pipelines/<slug>/
                               └─ backup_prompts.txt    (chạy tay dự phòng, đúng engine)
 
 orchestrate_commands.py ─► wt chia N ô ─► mỗi ô: cmd /k py run_task.py <id>
-run_task.py <id> ─► resolve_engine(task)                         (claude|agy|gemini)
+run_task.py <id> ─► resolve_engine(task)                         (claude|agy|codex)
                  ─► build_prompt (preamble + spec + footer)
                  ─► GHI run_cache/taskN_wrapped.txt
                  ─► build_launch_argv(engine, "<câu ngắn: đọc file wrapped>")
@@ -40,8 +40,8 @@ run_task.py <id> ─► resolve_engine(task)                         (claude|agy
 ```python
 ENGINES = {
   "claude": {"exe": "claude", "argv": ["{LAUNCH}", "--dangerously-skip-permissions"]},
-  "agy":    {"exe": "agy",    "argv": ["{LAUNCH}", "--dangerously-skip-permissions"]},
-  "gemini": {"exe": "gemini", "argv": ["-i", "{LAUNCH}", "--yolo"]},
+  "agy":    {"exe": "agy",    "argv": ["-i", "{LAUNCH}", "--dangerously-skip-permissions"]},  # agy cần -i, KHÔNG positional
+  "codex":  {"exe": "codex",  "argv": ["{LAUNCH}", "--yolo"]},
 }
 ```
 

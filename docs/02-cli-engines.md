@@ -11,14 +11,14 @@ permissions / YOLO**. Đây là tri thức đã mã hoá vào bảng `ENGINES` t
 | Engine | `exe` | Headless (1 phát rồi thoát) | Interactive + seed prompt | Bypass permissions / YOLO |
 | --- | --- | --- | --- | --- |
 | **Claude Code** | `claude` | `claude -p "prompt"` | `claude "prompt"` (positional) | `--dangerously-skip-permissions` |
-| **Antigravity** | `agy` | `agy -p "prompt"` | `agy "prompt"` (positional) | `--dangerously-skip-permissions` |
-| **Gemini CLI** | `gemini` | `gemini -p "prompt"` | `gemini -i "prompt"` | `--yolo` / `-y` / `--approval-mode=yolo` |
+| **Antigravity** | `agy` | `agy -p "prompt"` | `agy -i "prompt"` (BẮT BUỘC `-i`; KHÔNG có positional) | `--dangerously-skip-permissions` |
+| **Codex CLI** | `codex` | `codex exec "prompt" --yolo` | `codex "prompt"` (positional) | `--yolo` (hoặc `--dangerously-bypass-approvals-and-sandbox`) |
 
 **Mặc định trong engine (interactive, để người dùng giám sát cửa sổ):**
 ```
 claude  "<câu ngắn>" --dangerously-skip-permissions
-agy     "<câu ngắn>" --dangerously-skip-permissions
-gemini  -i "<câu ngắn>" --yolo
+agy     -i "<câu ngắn>" --dangerously-skip-permissions
+codex   "<câu ngắn>" --yolo
 ```
 
 ## 2. Claude Code CLI (`claude`)
@@ -33,23 +33,28 @@ gemini  -i "<câu ngắn>" --yolo
 
 - Binary tên **`agy`** (không phải `antigravity`). Cài: trên Windows nằm ở
   `%LOCALAPPDATA%\Antigravity\`; Unix `~/.local/bin/`. Thêm vào PATH theo hướng dẫn installer.
-- **Headless:** `agy -p "<prompt>"` — chạy không mở TUI, hữu ích cho automation/script.
+- **Headless:** `agy -p "<prompt>"` (alias `--print`/`--prompt`) — chạy không mở TUI.
+- **Interactive seed:** `agy -i "<prompt>"` (`--prompt-interactive`) — seed prompt rồi vào TUI.
+  ⚠️ agy **KHÔNG** nhận prompt dạng **positional** (khác claude): `agy "<prompt>"` sẽ mở TUI
+  nhưng **không nhận nhiệm vụ** → đứng hình. Engine vì vậy dùng `["-i", "{LAUNCH}", ...]`.
 - **Bypass:** `agy --dangerously-skip-permissions` — **dùng đúng tên flag như claude**,
   auto-approve mọi tool/lệnh (YOLO no-confirmation). Cũng có `/permissions` → auto-accept trong TUI.
 - **Sandbox:** agy có sandbox cấp HĐH (nsjail/sandbox-exec). Lưu ý đã có báo cáo
   `--dangerously-skip-permissions` vô hiệu hoá cả `--sandbox` → cân nhắc khi chạy mã không tin cậy.
-- Hỗ trợ Gemini + tuỳ chọn Claude/open-source backend; có spawn subagent nội bộ (khác với skill
+- Backend Gemini, tuỳ chọn Claude/open-source; có spawn subagent nội bộ (khác với skill
   này — ở đây ta điều phối nhiều process `agy` thật trên các ô).
 
-## 4. Gemini CLI (`gemini`) — Google
+## 4. Codex CLI (`codex`) — OpenAI
 
-- **Headless:** `gemini -p "<prompt>"` — 1 phản hồi rồi thoát. (Lưu ý: ở chế độ non-interactive
-  một số bản từng "hỏi lại thay vì làm" → kết hợp YOLO để auto-approve công cụ.)
-- **Interactive seed:** `gemini -i "<prompt>"` (`--prompt-interactive`) — chạy prompt rồi vào TUI.
-- **YOLO / auto-approve:** `--yolo` (alias `-y`) **hoặc** `--approval-mode=yolo`. Các mode:
-  `default` (hỏi mỗi tool), `auto_edit` (tự duyệt edit, hỏi cái khác), `yolo` (tự duyệt tất cả).
-  **Không** dùng `--yolo` và `--approval-mode` cùng lúc.
-- YOLO bỏ qua xác nhận an toàn → chỉ dùng trong môi trường cô lập/dùng-một-lần.
+- Binary tên **`codex`** (trên Windows thường là `codex.CMD` via npm global). Cài: `npm install -g @openai/codex` (hoặc binary độc lập).
+- **Tra cứu từ `codex --help` (bản cài thực tế):**
+  - Interactive: `codex [OPTIONS] [PROMPT]`
+  - Non-interactive (headless): `codex exec [OPTIONS] [PROMPT]`
+  - Bypass xác nhận & sandbox: `--yolo` (alias ngắn gọn, tiện lợi tương đương `--dangerously-bypass-approvals-and-sandbox` — bỏ qua mọi bước hỏi duyệt lệnh và sandbox).
+- **Headless:** `codex exec "<prompt>" --yolo` — chạy không tương tác rồi thoát.
+- **Interactive seed:** `codex "<prompt>" --yolo` — nhận prompt positional khởi tạo và mở TUI.
+- **Ngữ cảnh (context window):** ~254k tokens.
+- **Thế mạnh phù hợp:** Các tác vụ nhỏ, rõ ràng, đọc ít file (nhanh, gọn, không cần ngữ cảnh triệu token).
 
 ## 5. Đổi sang headless cho engine bất kỳ (không sửa code)
 
@@ -57,7 +62,7 @@ Trong `spec.json` (hoặc `pipeline.json`) thêm khoá `engines` để override 
 
 ```json
 "engines": {
-  "gemini": { "exe": "gemini", "argv": ["-p", "{LAUNCH}", "--yolo"] },
+  "codex":  { "exe": "codex",  "argv": ["exec", "{LAUNCH}", "--yolo"] },
   "agy":    { "exe": "agy",    "argv": ["-p", "{LAUNCH}", "--dangerously-skip-permissions"] }
 }
 ```
@@ -68,8 +73,6 @@ trỏ file, để agent tự đọc file nhiệm vụ).
 
 ## Nguồn (đã tra cứu)
 
-- Gemini CLI configuration — google-gemini.github.io/gemini-cli, geminicli.com/docs
-- Gemini CLI YOLO mode (`--yolo`, `-y`, `--approval-mode`) — inventivehq.com knowledge-base
 - Antigravity CLI hands-on (`agy`, `-p`, headless) — dev.to (arindam), medium google-cloud,
   datacamp; antigravity.google/docs/cli-using
 - Antigravity `--dangerously-skip-permissions` & YOLO — dev.to (gde), Google AI Developers Forum,

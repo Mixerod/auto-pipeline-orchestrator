@@ -1,7 +1,7 @@
 ---
 name: auto-pipeline-orchestrator
 description: >
-  Điều phối NHIỀU phiên agent CLI (Claude Code, Antigravity `agy`, Gemini CLI) chạy SONG SONG
+  Điều phối NHIỀU phiên agent CLI (Claude Code, Antigravity `agy`, OpenAI Codex CLI `codex`) chạy SONG SONG
   trên Windows Terminal — mỗi ô = 1 task độc lập, fire-and-forget, bypass permissions (YOLO),
   tự cập nhật tiến độ. Dùng cho BẤT KỲ chủ đề/nhiệm vụ nào (không khoá lĩnh vực): khi người
   dùng đưa MỘT yêu cầu lớn và muốn chia nhỏ thành nhiều task chạy đồng thời, hoặc giao nhiều
@@ -17,7 +17,7 @@ description: >
 Skill **sinh ra một pipeline** điều phối nhiều phiên agent CLI chạy song song trên các ô
 Windows Terminal. Người dùng chỉ đưa **1 yêu cầu** → bạn (Claude) **tự phân tích, lên kế
 hoạch**, chia thành N task và sinh bộ script chạy được, **không bắt người dùng gõ prompt dài**.
-Riêng việc **giao engine nào** (claude / agy / gemini) cho mỗi task là **quyết định của người
+Riêng việc **giao engine nào** (claude / agy / codex) cho mỗi task là **quyết định của người
 dùng** → bạn **HỎI** (gợi ý theo thế mạnh ở `docs/04`), **không tự chọn**.
 
 > Đây là bản nâng cấp generic + đa-engine của `pipeline-orchestrator/` (vốn chỉ gọi `claude`,
@@ -29,8 +29,8 @@ dùng** → bạn **HỎI** (gợi ý theo thế mạnh ở `docs/04`), **không
 >   poll `progress.md`, không spawn theo dõi — để **tiết kiệm token** và tránh treo. Người dùng
 >   tự giám sát các cửa sổ.
 > - **KHÔNG subagent:** không dùng cơ chế Agent của Claude Code. Song song = nhiều process CLI
->   thật (`claude` / `agy` / `gemini`) trên các ô `wt`.
-> - **Interactive YOLO:** mỗi ô mở TUI agent ở chế độ bypass permissions. Dialog cảnh báo là
+>   thật (`claude` / `agy` / `codex`) trên các ô `wt`.
+> - **Interactive YOLO:** mỗi ô mở TUI agent ở chế độ bypass permissions / approvals. Dialog cảnh báo là
 >   cổng an toàn — người dùng Accept **1 lần / thư mục**.
 
 ## 0. Năm BÀI HỌC XƯƠNG MÁU (đã mã hoá trong engine — đừng phá)
@@ -57,8 +57,8 @@ dùng** → bạn **HỎI** (gợi ý theo thế mạnh ở `docs/04`), **không
 | Engine | `exe` | Cách gọi interactive + bypass (mặc định trong engine) | Headless thay thế |
 | --- | --- | --- | --- |
 | **claude** | `claude` | `claude "<câu ngắn>" --dangerously-skip-permissions` | `claude -p "..." --dangerously-skip-permissions` |
-| **agy** (Antigravity) | `agy` | `agy "<câu ngắn>" --dangerously-skip-permissions` | `agy -p "..." --dangerously-skip-permissions` |
-| **gemini** | `gemini` | `gemini -i "<câu ngắn>" --yolo` | `gemini -p "..." --yolo` |
+| **agy** (Antigravity) | `agy` | `agy -i "<câu ngắn>" --dangerously-skip-permissions` (BẮT BUỘC `-i` — agy KHÔNG nhận prompt positional, thiếu `-i` sẽ mở TUI nhưng không chạy task) | `agy -p "..." --dangerously-skip-permissions` |
+| **codex** (Codex CLI) | `codex` | `codex "<câu ngắn>" --yolo` (bỏ qua mọi hỏi duyệt & sandbox) | `codex exec "<câu ngắn>" --yolo` |
 
 - Chọn engine: đặt `default_engine` ở spec (mặc định `claude`) và/hoặc `engine` cho từng task.
 - Muốn đổi flag/headless: override trong `pipeline.json["engines"]` hoặc `spec["engines"]` —
@@ -95,11 +95,14 @@ Khi người dùng nói đại loại *"/auto-pipeline-orchestrator làm X, chia
      buộc cứng ngay trong prompt. Nếu task TẠO RA skill/doc, prompt phải **ép tên file/thư mục
      theo §3.1**.
 1b. **HỎI người dùng giao engine.** Sau khi đã chốt danh sách task, **trình bày bảng task và HỎI
-   người dùng muốn dùng engine nào** (`claude`/`agy`/`gemini`) cho từng task — đây là **quyết định
+   người dùng muốn dùng engine nào** (`claude` / `agy` / `codex`) cho từng task — đây là **quyết định
    của họ**, KHÔNG tự chọn. Dùng công cụ hỏi (AskUserQuestion) hoặc liệt kê rõ để họ trả lời. Có
-   thể gợi ý theo thế mạnh (bảng ở `docs/04-authoring-pipelines.md` §2) nhưng để người dùng chốt.
-   Ghi lựa chọn vào field `engine` của từng task (và/hoặc `default_engine`). Nếu người dùng bảo
-   "tuỳ Claude" thì mới được tự chọn.
+   thể gợi ý theo thế mạnh (bảng ở `docs/04-authoring-pipelines.md` §2):
+   - `claude`: việc lớn, đa-file, refactor, viết code theo repo
+   - `agy`: reasoning đa-bước, tool-calling phức tạp, multi-file editing của Google stack
+   - `codex`: việc nhỏ, rõ ràng, đọc ít file (nhanh, gọn, ngữ cảnh ~254k)
+   nhưng để người dùng chốt. Ghi lựa chọn vào field `engine` của từng task (và/hoặc `default_engine`).
+   Nếu người dùng bảo "tuỳ Claude" thì mới được tự chọn.
 2. **Viết file spec JSON** (xem `pipeline.example.json`) vào nơi tạm, ví dụ
    `<repo>/pipelines/<slug>.spec.json`. Đặt `repo_root` = đường dẫn tuyệt đối repo,
    `default_engine`, và `anti_hijack_files` (luôn gồm `SKILL.md`, `research-briefs`, `CLAUDE.md`,
@@ -135,8 +138,8 @@ Khi người dùng nói đại loại *"/auto-pipeline-orchestrator làm X, chia
 ## 4. Lưu ý vận hành
 
 - **Dialog bypass permissions:** Accept 1 lần / thư mục, sau đó không hỏi lại trong repo đó.
-  (claude & agy: cùng dialog `--dangerously-skip-permissions`; gemini: `--yolo`.)
-- **Cài đặt CLI:** đảm bảo `claude` / `agy` / `gemini` có trong PATH. `run_task.py` báo lỗi rõ
+  (claude & agy dùng `--dangerously-skip-permissions`, codex dùng `--yolo`.)
+- **Cài đặt CLI:** đảm bảo `claude` / `agy` / `codex` có trong PATH. `run_task.py` báo lỗi rõ
   nếu thiếu, và `backup_prompts.txt` in sẵn lệnh chạy tay đúng engine.
 - **Layout ô:** `orchestrate_commands.py` chia ô xen kẽ V/H (cascade), hợp lệ với số task bất kỳ;
   tiêu đề ô có kèm tên engine. Chỉnh `build_wt_args()` nếu muốn lưới đẹp hơn.

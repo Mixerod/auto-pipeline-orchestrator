@@ -16,16 +16,16 @@ pipeline đa-engine generic (bất kỳ lĩnh vực nào).
 
 > ⚠️ **Quy tắc cứng:** việc giao engine nào cho task/session nào là **quyết định của người dùng**.
 > Claude **KHÔNG tự chọn** — sau khi chốt danh sách task, **trình bày bảng task và HỎI** người dùng
-> (qua AskUserQuestion hoặc liệt kê rõ) muốn dùng `claude`/`agy`/`gemini` cho từng task. Chỉ khi
+> (qua AskUserQuestion hoặc liệt kê rõ) muốn dùng `claude` / `agy` / `codex` cho từng task. Chỉ khi
 > người dùng nói "tuỳ Claude" thì mới được tự quyết.
 
 Bảng dưới chỉ là **gợi ý theo thế mạnh** để giúp người dùng cân nhắc — KHÔNG phải luật:
 
 | Loại việc | Gợi ý | Lý do |
 | --- | --- | --- |
-| Mặc định / đa-file / refactor / viết code theo repo | `claude` | ổn định, bám đường dẫn output tốt |
-| Nghiên cứu web rộng, tổng hợp, Q&A nhanh | `gemini` | mạnh tra cứu + headless gọn |
-| Agentic coding đa-bước, multi-file editing của Google stack | `agy` | reasoning đa-bước, tool-calling |
+| Mặc định / đa-file / refactor / viết code theo repo | `claude` | ổn định, bám đường dẫn output tốt, context 200k |
+| Agentic coding đa-bước, multi-file editing của Google stack | `agy` | reasoning đa-bước, tool-calling, context 1M |
+| Việc nhỏ, rõ ràng, đọc ít file, làm nhanh | `codex` | nhanh, gọn, tự chủ tốt trong phạm vi hẹp, context ~254k |
 
 - Có thể **trộn engine** trong 1 pipeline (mỗi task 1 engine) để tận dụng quota/thế mạnh từng CLI.
 - Người dùng chọn → ghi vào field `engine` của từng task (và/hoặc `default_engine`).
@@ -33,7 +33,7 @@ Bảng dưới chỉ là **gợi ý theo thế mạnh** để giúp người dù
 
 Mẫu câu hỏi engine (gợi ý):
 > "Tôi chia thành N task như bảng trên. Bạn muốn giao engine nào cho từng task?
->  (1) tất cả `claude`, (2) tất cả `gemini`, (3) tất cả `agy`, hay (4) tự chỉ định từng task?"
+>  (1) tất cả `claude`, (2) tất cả `agy`, (3) tất cả `codex`, hay (4) tự chỉ định từng task?"
 
 ## 3. Khung spec JSON
 
@@ -44,15 +44,22 @@ Mẫu câu hỏi engine (gợi ý):
   "repo_root": "C:/duong/dan/tuyet/doi/repo",
   "out_dir": "pipelines",
   "default_engine": "claude",
+  "context_limit": {
+    "codex": 254000,
+    "agy": 1000000,
+    "claude": 200000
+  },
+  "rules_file": "path/to/rules.md",
   "anti_hijack_files": ["SKILL.md", "research-briefs", "CLAUDE.md", "AGENTS.md"],
   "min_bytes": 400,
   "tasks": [
     {
       "id": "1",
       "label": "Nhan ngan khong dau",
-      "engine": "gemini",
+      "engine": "codex",
       "output": "docs/<chu-de>/01-mo-ta.md",
-      "prompt_text": "Chỉ dẫn đầy đủ, tự chứa, ép đường dẫn output ở trên. Ràng buộc: ... Ngôn ngữ: tiếng Việt. Cấm hỏi lại."
+      "prompt_text": "Chỉ dẫn đầy đủ, tự chứa, ép đường dẫn output ở trên. Ràng buộc: ... Ngôn ngữ: tiếng Việt. Cấm hỏi lại.",
+      "read_files": ["docs/tham-khao.md"]
     }
   ]
 }
@@ -83,10 +90,10 @@ Mẹo: `label` nên **không dấu** (dùng để khớp dòng `progress.md` + �
 
 ## 6. Ví dụ nhanh (3 lĩnh vực khác nhau)
 
-- **Nghiên cứu sản phẩm:** task1 khảo sát đối thủ (`gemini`), task2 phân tích pricing (`gemini`),
+- **Nghiên cứu sản phẩm:** task1 khảo sát đối thủ (`agy`), task2 phân tích pricing (`agy`),
   task3 đề xuất tính năng (`claude`) → 3 file `research/0N-*.md`.
 - **Khởi tạo codebase:** task1 sinh schema DB (`claude`), task2 sinh API spec (`agy`), task3 viết
-  README + hướng dẫn chạy (`gemini`).
+  README + hướng dẫn chạy (`claude`).
 - **Viết tài liệu kỹ thuật:** mỗi chương 1 task, trộn engine theo tải, output `docs/<chu-de>/NN-*.md`.
 
 Xem mẫu đầy đủ: `../pipeline.example.json`.

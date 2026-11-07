@@ -20,7 +20,7 @@ khoảng trắng) nên dù ai sửa flag cũng không lỡ xuống dòng. **Áp 
 "recon trước, hỏi trước khi viết") rồi **đứng hình hỏi lại** thay vì làm.
 **Nguyên nhân:** agent dò repo và tuân theo file luật của dự án khác.
 **Cách trị:** preamble chống-hijack liệt kê `anti_hijack_files` và ra lệnh **bỏ qua hết, cấm
-hỏi, làm ngay**. (Gemini/agy cũng đọc `AGENTS.md` → đã thêm vào danh sách mặc định.)
+hỏi, làm ngay**. (agy cũng đọc `AGENTS.md` → đã thêm vào danh sách mặc định.)
 
 ## 3.3. ✅ giả (false positive)
 **Triệu chứng:** bảng tiến độ báo ✅ nhưng thư mục output **rỗng**.
@@ -43,7 +43,7 @@ không** đọc `run_cache/`, không poll `progress.md`, không spawn theo dõi 
 trạng thái = file output + `progress.md` (do chính các ô tự cập nhật).
 
 ## 4. Chế độ YOLO & dialog bypass permissions
-Mỗi ô mở agent ở chế độ bypass (claude/agy: `--dangerously-skip-permissions`; gemini: `--yolo`)
+Mỗi ô mở agent ở chế độ bypass (claude/agy: `--dangerously-skip-permissions`, codex: `--yolo`)
 = auto-accept mọi thao tác. Lần đầu trong một thư mục, CLI hiện cảnh báo bypass — đây là **cổng
 an toàn cố ý**, Accept **một lần / project folder**. Không nên (và harness cũng chặn) việc lập
 trình để vô hiệu hoá cổng này.
@@ -57,7 +57,7 @@ chạy các bước không spawn agent: `scaffold.py`, và `orchestrate_commands
 ## 6. Tự kiểm trước khi giao cho người dùng
 - [ ] `python orchestrate_commands.py --dry-run` in ra lệnh `wt` hợp lệ.
 - [ ] `pipeline.json` có đủ `repo_root` (tuyệt đối), `default_engine`, `anti_hijack_files`; mỗi
-      task có `output` và (nếu cần) `engine` hợp lệ (`claude`/`agy`/`gemini`).
+      task có `output` và (nếu cần) `engine` hợp lệ (`claude`/`agy`).
 - [ ] Mỗi `prompts/taskN.txt` **tự chứa** ràng buộc (không dựa ngữ cảnh repo).
 - [ ] `progress.md` liệt kê đúng N task ở trạng thái ⏳, có cột Engine.
 - [ ] **Tên output theo §3.1 của SKILL.md:** doc có tên mô tả + duy nhất; skill nằm ở thư mục

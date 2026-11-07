@@ -3,7 +3,7 @@
 """
 run_task.py — worker chạy trong MỖI ô. Dùng:  py run_task.py <task_id>
 
-Mở ENGINE của task (claude / agy / gemini) ở chế độ INTERACTIVE BYPASS-PERMISSIONS,
+Mở ENGINE của task (claude / agy) ở chế độ INTERACTIVE BYPASS-PERMISSIONS,
 giao nhiệm vụ qua FILE (không qua dòng lệnh -> tránh bị cắt newline). Sau khi bạn
 /exit phiên, tự verify file output + cập nhật progress (lưới an toàn, phòng agent
 quên chạy mark_done.py).

@@ -4,7 +4,7 @@
 mark_done.py — agent tự gọi cuối phiên:  python <pipeline>/mark_done.py <task_id>
 
 Luôn VERIFY file output (qua _engine.verify_output) trước khi tick ✅ -> chống ✅ giả
-dù engine nào (claude/agy/gemini) gọi. Cũng được run_task.py gọi lại như lưới an toàn.
+dù engine nào (claude/agy) gọi. Cũng được run_task.py gọi lại như lưới an toàn.
 """
 import os
 import sys

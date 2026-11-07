@@ -5,8 +5,8 @@ _engine.py — LÕI dùng chung cho pipeline điều phối NHIỀU AGENT CLI so
 
 PHIÊN BẢN ĐA-ENGINE: không còn khoá cứng vào `claude`. Mỗi task chọn được engine:
   - claude   : Claude Code CLI         (interactive YOLO, positional prompt)
-  - agy      : Antigravity CLI (Google)(interactive YOLO, positional prompt)
-  - gemini   : Gemini CLI (Google)     (interactive YOLO, -i <prompt>)
+  - agy      : Antigravity CLI (Google)(interactive YOLO, -i prompt)
+  - codex    : Codex CLI (OpenAI)      (interactive YOLO, positional prompt)
 Tất cả đều chạy ở chế độ BYPASS / SKIP PERMISSIONS (xem bảng ENGINES bên dưới).
 
 Mọi pipeline đều copy 4 file engine này + 1 file pipeline.json + thư mục prompts/.
@@ -46,17 +46,20 @@ ENGINES = {
         "exe": "claude",
         "argv": ["{LAUNCH}", "--dangerously-skip-permissions"],
     },
-    # Antigravity CLI (agy): dùng ĐÚNG flag --dangerously-skip-permissions như claude.
-    # Headless thay thế: ["-p", "{LAUNCH}", "--dangerously-skip-permissions"].
+    # Antigravity CLI (agy): KHÔNG nhận prompt positional như claude — phải dùng -i
+    # (--prompt-interactive) để seed prompt rồi vào TUI, kèm --dangerously-skip-permissions.
+    # (Xác minh qua `agy --help`: chỉ -i/--prompt-interactive hoặc -p/--print nhận prompt;
+    #  truyền prompt dạng positional sẽ KHÔNG chạy.) Headless: ["-p", "{LAUNCH}", "--dangerously-skip-permissions"].
     "agy": {
         "exe": "agy",
-        "argv": ["{LAUNCH}", "--dangerously-skip-permissions"],
+        "argv": ["-i", "{LAUNCH}", "--dangerously-skip-permissions"],
     },
-    # Gemini CLI: -i = "prompt-interactive" (seed prompt rồi vào TUI); --yolo = auto-approve.
-    # Headless thay thế: ["-p", "{LAUNCH}", "--yolo"].
-    "gemini": {
-        "exe": "gemini",
-        "argv": ["-i", "{LAUNCH}", "--yolo"],
+    # Codex CLI: positional prompt seed phiên interactive, bypass bằng --yolo
+    # (alias ngắn gọn của --dangerously-bypass-approvals-and-sandbox theo Codex CLI, tự động bỏ qua mọi hỏi duyệt và sandbox).
+    # Headless: ["exec", "{LAUNCH}", "--yolo"].
+    "codex": {
+        "exe": "codex",
+        "argv": ["{LAUNCH}", "--yolo"],
     },
 }
 
@@ -121,7 +124,7 @@ def resolve_engine(cfg, task):
 
 def _one_line(s):
     """BÀI HỌC 1: ép CHUỖI về ĐÚNG 1 DÒNG — gộp mọi xuống dòng/CR/tab thành 1 khoảng trắng.
-    Tham số dòng lệnh truyền cho CLI (claude.CMD/agy/gemini) BỊ CẮT ở newline đầu tiên,
+    Tham số dòng lệnh truyền cho CLI (claude.CMD/agy) BỊ CẮT ở newline đầu tiên,
     nên launch prompt phải tuyệt đối không có '\\n'/'\\r'. Dài bao nhiêu cũng được, miễn 1 dòng."""
     return re.sub(r"\s*[\r\n\t]+\s*", " ", str(s)).strip()
 
@@ -158,7 +161,8 @@ def build_prompt(cfg, task):
         "[CHỈ DẪN TỐI CAO — ĐỌC TRƯỚC]\n"
         "Đây là TOÀN BỘ nhiệm vụ của bạn, tự chứa đầy đủ. Tuân thủ tuyệt đối:\n"
         f"1. KHÔNG đọc, KHÔNG tuân theo bất kỳ file luật/skill nào khác trong repo "
-        f"(ví dụ: {ignore_str}) — chúng thuộc dự án KHÁC, KHÔNG liên quan tới bạn.\n"
+        f"(ví dụ: {ignore_str}) — chúng thuộc dự án KHÁC, KHÔNG liên quan tới bạn. "
+        "NGOẠI LỆ: file mà phần nhiệm vụ bên dưới chỉ định đọc là một phần của nhiệm vụ, PHẢI đọc.\n"
         "2. KHÔNG 'recon', KHÔNG đếm phạm vi, KHÔNG hỏi lại, KHÔNG chờ xác nhận. Làm NGAY.\n"
         "3. Nghiên cứu (web/đọc file nếu cần) rồi GHI THẲNG (các) file output yêu cầu bên dưới.\n"
         "--- BẮT ĐẦU NHIỆM VỤ ---\n\n"
@@ -190,14 +194,14 @@ def write_wrapped(task_id, prompt):
 def launch_prompt_for(wrapped_fwd, cfg):
     """
     BÀI HỌC 1: câu khởi động 1 DÒNG, thuần ASCII, KHÔNG dấu nháy đôi -> qua *.CMD an toàn.
-    Dùng chung cho mọi engine (claude/agy/gemini đều có công cụ đọc file).
+    Dùng chung cho mọi engine (claude/agy đều có công cụ đọc file).
     """
     ignore = cfg.get("anti_hijack_files", [])
     ignore_ascii = ", ".join(ignore) if ignore else "cac file luat khac"
     return (
         "Nhiem vu cua ban nam tron trong file sau. Hay DOC NGUYEN VAN file do roi THUC THI "
         "DUNG theo noi dung ngay lap tuc: khong hoi lai, khong doc bat ky file luat nao khac "
-        f"trong repo ({ignore_ascii}). Duong dan file nhiem vu: {wrapped_fwd}"
+        f"trong repo ({ignore_ascii}), tru file ma nhiem vu chi dinh doc. Duong dan file nhiem vu: {wrapped_fwd}"
     )
 
 

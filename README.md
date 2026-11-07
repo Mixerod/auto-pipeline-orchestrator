@@ -7,8 +7,8 @@ Generic cho **mọi chủ đề** (không khoá lĩnh vực) và gọi được 
 | Engine | `exe` | Interactive + bypass (mặc định) |
 | --- | --- | --- |
 | Claude Code | `claude` | `claude "<câu 1 dòng>" --dangerously-skip-permissions` |
-| Antigravity | `agy` | `agy "<câu 1 dòng>" --dangerously-skip-permissions` |
-| Gemini CLI | `gemini` | `gemini -i "<câu 1 dòng>" --yolo` |
+| Antigravity | `agy` | `agy -i "<câu 1 dòng>" --dangerously-skip-permissions` (bắt buộc `-i`) |
+| Codex CLI | `codex` | `codex "<câu 1 dòng>" --yolo` |
 
 ## Ý tưởng
 
@@ -22,7 +22,8 @@ giao, **Claude không theo dõi** các phiên đã spawn (tiết kiệm token).
 ```
 SKILL.md                  ← định nghĩa skill (quy trình, quy tắc đặt tên, triết lý)
 scaffold.py               ← sinh 1 pipeline từ spec JSON
-pipeline.example.json     ← mẫu spec đa-engine
+pipeline.example.json     ← mẫu spec đa-engine (rules_file, context_limit)
+test_scaffold.py          ← test của scaffold (codex, rules_file, context_limit, engine lạ)
 engine/                   ← 4 script generic (scaffold tự copy vào mỗi pipeline)
   _engine.py              ← lõi: bảng ENGINES, resolve_engine, verify_output, chống-hijack...
   run_task.py             ← mở TUI engine của task (bypass perms)
