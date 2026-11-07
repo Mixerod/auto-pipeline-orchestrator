@@ -150,3 +150,14 @@ Chi tiết: `docs/01-architecture.md` (kiến trúc + luồng), `docs/02-cli-eng
 + nguồn), `docs/03-hard-lessons.md` (5 bài học + nhật ký gỡ lỗi), `docs/04-authoring-pipelines.md`
 (cách chia task & **hỏi người dùng** chọn engine), `docs/05-templates.md` (**template spec sẵn để
 ĐIỀN** — Claude không tự viết `.py`, chỉ điền spec JSON).
+
+## 5. Chế độ nối đợt (opt-in, người dùng bật theo từng lần)
+
+Mặc định vẫn là fire-and-forget: Claude không theo dõi. Khi người dùng bật **nối đợt** ("tự chạy và theo dõi, xong thì chạy tiếp"):
+
+- **Chờ theo sự kiện, không hỏi định kỳ.** Sau khi bung pipeline, Claude chạy NỀN (run_in_background) `py "<pipe>/wait_done.py"`. Lệnh tự đứng chờ tới khi mọi dòng `progress.md` có ✅ hoặc ❌, rồi thoát (0 = đủ ✅, 2 = có ❌, 3 = hết giờ, mặc định 240 phút) và gọi Claude dậy một lần. Lúc chờ tốn 0 token; hỏi định kỳ thì mỗi lần hỏi là một lượt đọc lại cả hội thoại. Không dùng ScheduleWakeup để hỏi.
+- **Ô tự đóng:** spec có `"auto_close": true` thì ô chạy `cmd /c` thay `cmd /k`; nhật ký vẫn ở `run_cache/`.
+- **Trước mỗi lần nối:** chạy cổng kiểm của dự án (ví dụ `phieu.py check`). Có lỗi, có ❌ hay hết giờ thì **dừng và báo người dùng**, không chạy tiếp.
+- **Dừng ở chỗ người dùng phải nhìn** (chọn bản chuẩn, xem trong game, duyệt ảnh). Chỉ tự nối khi bước sau không cần người quyết.
+- Phiên Claude phải còn mở thì mới được gọi dậy. Chuỗi dài nên chạy trong phiên mới cho ngữ cảnh nhỏ.
+- Pipeline sinh trước khi có `wait_done.py`: chép `engine/wait_done.py` vào thư mục pipeline (không chạy lại scaffold, vì scaffold ghi lại `progress.md`).

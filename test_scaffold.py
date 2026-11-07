@@ -256,5 +256,24 @@ class TestScaffold(unittest.TestCase):
             sys.argv = orig_argv
 
 
+class TestChainMode(unittest.TestCase):
+    """Chế độ nối đợt: wait_done nhận ra trạng thái cuối, auto_close đổi /k thành /c."""
+
+    def setUp(self):
+        sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "engine"))
+        import wait_done
+        import orchestrate_commands
+        self.W, self.O = wait_done, orchestrate_commands
+
+    def test_unfinished_lists_only_tasks_without_final_status(self):
+        text = "| A | ✅ Hoàn thành | t | -- |" + chr(10) + "| B | ⏳ Chưa chạy | -- | -- |" + chr(10) + "| C | ❌ Lỗi (chưa tạo file) | t | -- |" + chr(10)
+        self.assertEqual(self.W.unfinished(text, ["A", "B", "C", "D"]), ["B", "D"])
+        self.assertEqual(self.W.unfinished(text, ["A", "C"]), [])
+
+    def test_auto_close_uses_slash_c_and_default_keeps_slash_k(self):
+        self.assertEqual(self.O.pane_cmd("1")[1], "/k")
+        self.assertEqual(self.O.pane_cmd("1", True)[1], "/c")
+
+
 if __name__ == "__main__":
     unittest.main()

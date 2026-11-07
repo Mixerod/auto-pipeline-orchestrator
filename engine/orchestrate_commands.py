@@ -28,24 +28,25 @@ RUN_TASK = os.path.join(HERE, "run_task.py")
 PY = sys.executable or "py"
 
 
-def pane_cmd(task_id):
-    """argv 'cmd /k py run_task.py <id>' cho 1 ô."""
+def pane_cmd(task_id, auto_close=False):
+    """argv 'cmd /k py run_task.py <id>' cho 1 ô; auto_close (chế độ nối đợt) dùng /c để ô tự đóng khi xong."""
     inner = f'"{PY}" "{RUN_TASK}" {task_id}'
-    return ["cmd", "/k", inner]
+    return ["cmd", "/c" if auto_close else "/k", inner]
 
 
 def build_wt_args(cfg):
     root = E.repo_root(cfg)
     tasks = cfg["tasks"]
+    close = bool(cfg.get("auto_close"))
     args = ["wt"]
     for i, t in enumerate(tasks):
         eng = t.get("engine") or cfg.get("default_engine") or E.DEFAULT_ENGINE
         title = f"{t['id']}·{eng}·{t['label']}"[:48]
         if i == 0:
-            args += ["new-tab", "--title", title, "-d", root] + pane_cmd(t["id"])
+            args += ["new-tab", "--title", title, "-d", root] + pane_cmd(t["id"], close)
         else:
             direction = "-V" if i % 2 == 1 else "-H"
-            args += [";", "split-pane", direction, "--title", title, "-d", root] + pane_cmd(t["id"])
+            args += [";", "split-pane", direction, "--title", title, "-d", root] + pane_cmd(t["id"], close)
     return args
 
 

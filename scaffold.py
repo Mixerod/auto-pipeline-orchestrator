@@ -41,7 +41,7 @@ import shutil
 
 THIS = os.path.dirname(os.path.abspath(__file__))
 ENGINE_DIR = os.path.join(THIS, "engine")
-ENGINE_FILES = ["_engine.py", "run_task.py", "mark_done.py", "orchestrate_commands.py"]
+ENGINE_FILES = ["_engine.py", "run_task.py", "mark_done.py", "orchestrate_commands.py", "wait_done.py"]
 # Gốc repo mặc định: lên 1 cấp từ auto-pipeline-orchestrator/ (thư mục này nằm ở gốc repo)
 DEFAULT_REPO_ROOT = os.path.abspath(os.path.join(THIS, ".."))
 
@@ -251,6 +251,7 @@ def scaffold(spec_input, spec_file_path: str = None) -> int:
         ),
         "min_bytes": spec.get("min_bytes", 400),
         "progress": "progress.md",
+        "auto_close": bool(spec.get("auto_close", False)),
         "tasks": cfg_tasks,
     }
     if rules_file:
