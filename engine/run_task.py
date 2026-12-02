@@ -52,7 +52,8 @@ def main() -> int:
     print("[run_task] agent tự chạy mark_done.py khi xong. Gõ /exit (hoặc thoát) để đóng phiên.\n")
 
     try:
-        rc = subprocess.run(cmd, cwd=root).returncode
+        env = {k: v for k, v in os.environ.items() if not k.startswith("CLAUDE_CODE_CHILD")}
+        rc = subprocess.run(cmd, cwd=root, env=env).returncode
     except FileNotFoundError:
         print(f"[run_task] LỖI: không tìm thấy '{engine_def.get('exe')}' trong PATH.")
         print("           Cài CLI tương ứng, hoặc dùng backup_prompts.txt để chạy thủ công.")

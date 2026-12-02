@@ -75,7 +75,8 @@ def main() -> int:
         print("[orchestrate] --dry-run: không kích hoạt.")
         return 0
 
-    subprocess.Popen(args, cwd=E.repo_root(cfg), close_fds=True)
+    env = {k: v for k, v in os.environ.items() if not k.startswith("CLAUDE_CODE_CHILD")}
+    subprocess.Popen(args, cwd=E.repo_root(cfg), close_fds=True, env=env)
     print(f"[orchestrate] Đã kích hoạt {len(cfg['tasks'])} ô. KẾT THÚC (fire-and-forget).")
     print(f"[orchestrate] Theo dõi tiến độ: {E._progress_path(cfg)}")
     return 0
