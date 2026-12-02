@@ -5,32 +5,34 @@ description: >
   trên Windows Terminal — mỗi ô = 1 task độc lập, fire-and-forget, bypass permissions (YOLO),
   tự cập nhật tiến độ. Dùng cho BẤT KỲ chủ đề/nhiệm vụ nào (không khoá lĩnh vực): khi người
   dùng đưa MỘT yêu cầu lớn và muốn chia nhỏ thành nhiều task chạy đồng thời, hoặc giao nhiều
-  việc cho nhiều engine khác nhau. Mỗi lần gọi: Claude TỰ phân tích yêu cầu → lên kế hoạch chia
-  task → HỎI người dùng giao engine nào cho từng task → sinh spec JSON → chạy scaffold.py để sinh
-  thư mục pipeline (script .py + prompt + bảng tiến độ) → HỎI người dùng có muốn tự mở bung
-  TUI Windows Terminal và theo dõi để báo cáo khi xong không. KHÔNG dùng subagent. Việc GIAO ENGINE
-  cho session do NGƯỜI DÙNG quyết định (Claude phải hỏi, không tự chọn). Mặc định không poll
-  log/progress; chỉ khi người dùng đồng ý tự chạy & theo dõi thì chạy nền `wait_done.py` (chờ theo
-  sự kiện, 0 token khi chờ) rồi báo cáo ngay khi các pipeline hoàn tất.
+  việc cho nhiều engine khác nhau. Tương thích Claude Code, Freebuff (`/skill:auto-pipeline-orchestrator`),
+  và các agent hỗ trợ Agent Skills (`SKILL.md`). Mỗi lần gọi: agent điều phối TỰ phân tích yêu cầu
+  → lên kế hoạch chia task → HỎI người dùng giao engine nào cho từng task → sinh spec JSON → chạy
+  scaffold.py để sinh thư mục pipeline (script .py + prompt + bảng tiến độ) → HỎI người dùng có
+  muốn tự mở bung TUI Windows Terminal và theo dõi để báo cáo khi xong không. KHÔNG dùng
+  subagent. Việc GIAO ENGINE cho session do NGƯỜI DÙNG quyết định (agent phải hỏi, không tự chọn).
+  Mặc định không poll log/progress; chỉ khi người dùng đồng ý tự chạy & theo dõi thì chạy nền
+  `wait_done.py` (chờ theo sự kiện, 0 token khi chờ) rồi báo cáo ngay khi các pipeline hoàn tất.
 ---
 
 # Auto Pipeline Orchestrator (đa-engine, local, Windows Terminal)
 
 Skill **sinh ra một pipeline** điều phối nhiều phiên agent CLI chạy song song trên các ô
-Windows Terminal. Người dùng chỉ đưa **1 yêu cầu** → bạn (Claude) **tự phân tích, lên kế
-hoạch**, chia thành N task và sinh bộ script chạy được, **không bắt người dùng gõ prompt dài**.
-Riêng việc **giao engine nào** (claude / agy / codex) cho mỗi task là **quyết định của người
-dùng** → bạn **HỎI** (gợi ý theo thế mạnh ở `docs/04`), **không tự chọn**.
+Windows Terminal. Người dùng chỉ đưa **1 yêu cầu** → bạn (agent điều phối: Claude Code,
+Freebuff, v.v.) **tự phân tích, lên kế hoạch**, chia thành N task và sinh bộ script chạy được,
+**không bắt người dùng gõ prompt dài**. Riêng việc **giao engine nào** (`claude` / `agy` / `codex`)
+cho mỗi task là **quyết định của người dùng** → bạn **HỎI** (gợi ý theo thế mạnh ở `docs/04`),
+**không tự chọn**.
 
 > Đây là bản nâng cấp generic + đa-engine của `pipeline-orchestrator/` (vốn chỉ gọi `claude`,
 > chỉ cho Minecraft). Bản này **không khoá lĩnh vực** và **gọi được 3 CLI**.
 
 > ⚠️ **Triết lý cố định (đừng phá):**
 > - **Fire-and-forget:** sau khi sinh script + (nếu được yêu cầu) kích hoạt, **KHÔNG** theo dõi/
->   đọc log ô con. **Claude (trợ lý) tuyệt đối không** tail log, không đọc `run_cache/`, không
+>   đọc log ô con. **Agent điều phối tuyệt đối không** tail log, không đọc `run_cache/`, không
 >   poll `progress.md`, không spawn theo dõi — để **tiết kiệm token** và tránh treo. Người dùng
->   tự giám sát các cửa sổ.
-> - **KHÔNG subagent:** không dùng cơ chế Agent của Claude Code. Song song = nhiều process CLI
+>   tự giám sát các cửa sổ (trừ khi người dùng bật theo dõi qua `wait_done.py`).
+> - **KHÔNG subagent:** không dùng cơ chế subagent nội bộ (như Agent của Claude Code hay spawn agent của Freebuff). Song song = nhiều process CLI
 >   thật (`claude` / `agy` / `codex`) trên các ô `wt`.
 > - **Interactive YOLO:** mỗi ô mở TUI agent ở chế độ bypass permissions / approvals. Dialog cảnh báo là
 >   cổng an toàn — người dùng Accept **1 lần / thư mục**.
@@ -51,7 +53,7 @@ dùng** → bạn **HỎI** (gợi ý theo thế mạnh ở `docs/04`), **không
    `mark_done.py`, và `run_task.py` verify lại sau khi phiên đóng. (Đúng cho mọi engine.)
 4. **Console Windows cp1252.** Ép `stdout/stderr` UTF-8 nếu không sẽ `UnicodeEncodeError` khi in
    tiếng Việt/emoji.
-5. **Fire-and-forget = không theo dõi.** Engine không stream log phiên con; Claude không poll.
+5. **Fire-and-forget = không theo dõi.** Engine không stream log phiên con; agent điều phối không poll.
    Đây vừa là an toàn vừa là tiết kiệm token — **bắt buộc**.
 
 ## 1. Ba engine hỗ trợ (xem chi tiết `docs/02-cli-engines.md`)
@@ -98,13 +100,15 @@ Khi người dùng nói đại loại *"/auto-pipeline-orchestrator làm X, chia
      theo §3.1**.
 1b. **HỎI người dùng giao engine.** Sau khi đã chốt danh sách task, **trình bày bảng task và HỎI
    người dùng muốn dùng engine nào** (`claude` / `agy` / `codex`) cho từng task — đây là **quyết định
-   của họ**, KHÔNG tự chọn. Dùng công cụ hỏi (AskUserQuestion) hoặc liệt kê rõ để họ trả lời. Có
+   của họ**, KHÔNG tự chọn. Hỏi trực tiếp trong chat hoặc dùng công cụ hỏi tương tác (nếu agent có). Có
    thể gợi ý theo thế mạnh (bảng ở `docs/04-authoring-pipelines.md` §2):
    - `claude`: việc lớn, đa-file, refactor, viết code theo repo
    - `agy`: reasoning đa-bước, tool-calling phức tạp, multi-file editing của Google stack
    - `codex`: việc nhỏ, rõ ràng, đọc ít file (nhanh, gọn, ngữ cảnh ~254k)
    nhưng để người dùng chốt. Ghi lựa chọn vào field `engine` của từng task (và/hoặc `default_engine`).
-   Nếu người dùng bảo "tuỳ Claude" thì mới được tự chọn.
+   Nếu người dùng bảo "tuỳ bạn" thì mới được tự chọn.
+   *(Lưu ý: `freebuff` có thể chạy skill này với vai trò agent điều phối, nhưng không dùng làm worker
+   engine trong `wt` vì `freebuff` CLI chỉ chạy tương tác và không nhận prompt/YOLO qua dòng lệnh.)*
 2. **Viết file spec JSON** (xem `pipeline.example.json`) vào nơi tạm, ví dụ
    `<repo>/pipelines/<slug>.spec.json`. Đặt `repo_root` = đường dẫn tuyệt đối repo,
    `default_engine`, và `anti_hijack_files` (luôn gồm `SKILL.md`, `research-briefs`, `CLAUDE.md`,
@@ -119,7 +123,8 @@ Khi người dùng nói đại loại *"/auto-pipeline-orchestrator làm X, chia
      - Bung tất cả: `python "pipelines/<slug>/orchestrate_commands.py"`
    - **Nếu người dùng đồng ý ("OK" / bảo tự chạy & theo dõi):**
      1. **Mở bung TUI:** chạy `python "pipelines/<slug>/orchestrate_commands.py"` để mở Windows Terminal chia ô (TUYỆT ĐỐI KHÔNG chuyển agent con sang chạy ngầm/headless — mỗi ô phải mở bung TUI tương tác).
-     2. **Chờ theo sự kiện (0 token khi chờ):** chạy NỀN (`run_in_background`) lệnh `python "pipelines/<slug>/wait_done.py"`. Không poll định kỳ, không đọc `run_cache/`.
+     2. **Chờ theo sự kiện (0 token khi chờ):** chạy NỀN (background command của agent) lệnh
+        `python "pipelines/<slug>/wait_done.py"`. Không poll định kỳ, không đọc `run_cache/`.
      3. **Báo cáo ngay khi xong:** khi `wait_done.py` kết thúc và gọi bạn dậy (exit `0` = đủ ✅, `2` = có ❌, `3` = hết giờ), đọc kết quả `wait_done.py` / `progress.md` và **báo cáo đầy đủ ngay** cho người dùng (task nào ✅/❌, đường dẫn file output, lỗi nếu có). Nếu đang nối nhiều đợt, xử lý tiếp theo §5.
 
 > Lưu ý: Bạn CÓ THỂ tự chạy `scaffold.py` và `orchestrate_commands.py --dry-run` bất cứ lúc nào.
@@ -160,11 +165,11 @@ Chi tiết: `docs/01-architecture.md` (kiến trúc + luồng), `docs/02-cli-eng
 
 ## 5. Chế độ nối đợt (opt-in, người dùng bật theo từng lần)
 
-Mặc định vẫn là fire-and-forget: Claude không theo dõi. Khi người dùng bật **nối đợt** ("tự chạy và theo dõi, xong thì chạy tiếp"):
+Mặc định vẫn là fire-and-forget: agent điều phối không theo dõi. Khi người dùng bật **nối đợt** ("tự chạy và theo dõi, xong thì chạy tiếp"):
 
-- **Chờ theo sự kiện, không hỏi định kỳ.** Sau khi bung pipeline, Claude chạy NỀN (run_in_background) `py "<pipe>/wait_done.py"`. Lệnh tự đứng chờ tới khi mọi dòng `progress.md` có ✅ hoặc ❌, rồi thoát (0 = đủ ✅, 2 = có ❌, 3 = hết giờ, mặc định 240 phút) và gọi Claude dậy một lần. Lúc chờ tốn 0 token; hỏi định kỳ thì mỗi lần hỏi là một lượt đọc lại cả hội thoại. Không dùng ScheduleWakeup để hỏi.
+- **Chờ theo sự kiện, không hỏi định kỳ.** Sau khi bung pipeline, agent chạy NỀN (background command) `py "<pipe>/wait_done.py"`. Lệnh tự đứng chờ tới khi mọi dòng `progress.md` có ✅ hoặc ❌, rồi thoát (0 = đủ ✅, 2 = có ❌, 3 = hết giờ, mặc định 240 phút) và gọi agent dậy một lần. Lúc chờ tốn 0 token; hỏi định kỳ thì mỗi lần hỏi là một lượt đọc lại cả hội thoại. Không dùng cron/timer định kỳ để hỏi.
 - **Ô tự đóng:** spec có `"auto_close": true` thì ô chạy `cmd /c` thay `cmd /k`; nhật ký vẫn ở `run_cache/`.
 - **Trước mỗi lần nối:** chạy cổng kiểm của dự án (ví dụ `phieu.py check`). Có lỗi, có ❌ hay hết giờ thì **dừng và báo người dùng**, không chạy tiếp.
 - **Dừng ở chỗ người dùng phải nhìn** (chọn bản chuẩn, xem trong game, duyệt ảnh). Chỉ tự nối khi bước sau không cần người quyết.
-- Phiên Claude phải còn mở thì mới được gọi dậy. Chuỗi dài nên chạy trong phiên mới cho ngữ cảnh nhỏ.
+- Phiên agent điều phối phải còn mở thì mới được gọi dậy. Chuỗi dài nên chạy trong phiên mới cho ngữ cảnh nhỏ.
 - Pipeline sinh trước khi có `wait_done.py`: chép `engine/wait_done.py` vào thư mục pipeline (không chạy lại scaffold, vì scaffold ghi lại `progress.md`).

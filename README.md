@@ -1,6 +1,6 @@
 # auto-pipeline-orchestrator
 
-Skill (Claude Code) điều phối **nhiều phiên agent CLI chạy song song** trên Windows Terminal —
+Skill (Claude Code / **Freebuff** / chuẩn Agent Skills) điều phối **nhiều phiên agent CLI chạy song song** trên Windows Terminal —
 mỗi ô = 1 task độc lập, **fire-and-forget**, **bypass permissions (YOLO)**, tự cập nhật tiến độ.
 Generic cho **mọi chủ đề** (không khoá lĩnh vực) và gọi được **3 engine**:
 
@@ -38,6 +38,23 @@ docs/
   04-authoring-pipelines.md ← cách chia task & hỏi người dùng chọn engine
   05-templates.md         ← template spec sẵn để ĐIỀN (Claude không tự viết .py)
 ```
+
+## Cài đặt (Claude Code & Freebuff)
+
+Skill tuân theo chuẩn **Agent Skills** (`SKILL.md`), dùng trực tiếp được trên cả **Claude Code** lẫn **Freebuff**:
+
+```bash
+# Cài global cho cả Claude Code và Freebuff (Freebuff tự quét ~/.claude/skills/ và ~/.agents/skills/)
+git clone https://github.com/Mixerod/auto-pipeline-orchestrator.git ~/.claude/skills/auto-pipeline-orchestrator
+
+# Hoặc cài riêng vào thư mục skills của Freebuff / workspace:
+git clone https://github.com/Mixerod/auto-pipeline-orchestrator.git ~/.agents/skills/auto-pipeline-orchestrator
+```
+
+- **Trong Freebuff:** gọi `/skill:auto-pipeline-orchestrator <yêu cầu của bạn>`
+- **Trong Claude Code:** gọi `/auto-pipeline-orchestrator <yêu cầu của bạn>`
+
+> **Lưu ý:** Freebuff dùng làm **agent điều phối** (phân tích task, chạy `scaffold.py`, mở bung TUI và theo dõi qua `wait_done.py`). Các ô worker chạy song song hiện hỗ trợ `claude`, `agy`, `codex` (do `freebuff` CLI chỉ chạy tương tác, không nhận prompt hay cờ YOLO qua dòng lệnh).
 
 ## Dùng nhanh
 
