@@ -14,8 +14,9 @@ Generic cho **mọi chủ đề** (không khoá lĩnh vực) và gọi được 
 
 Người dùng đưa **1 yêu cầu** → Claude tự phân tích → chia 2–6 task độc lập → **hỏi người dùng
 giao engine nào cho từng task** → sinh `spec.json` → chạy `scaffold.py` → sinh thư mục pipeline
-self-contained (script `.py` + prompt + bảng tiến độ) → đưa người dùng lệnh chạy. Sau khi bàn
-giao, **Claude không theo dõi** các phiên đã spawn (tiết kiệm token).
+self-contained (script `.py` + prompt + bảng tiến độ) → **hỏi người dùng** có muốn tự mở bung TUI
+(`orchestrate_commands.py`) và theo dõi bằng `wait_done.py` để báo cáo khi xong không (nếu không,
+chỉ đưa lệnh chạy và dừng để tiết kiệm token).
 
 ## Cấu trúc
 
@@ -24,11 +25,12 @@ SKILL.md                  ← định nghĩa skill (quy trình, quy tắc đặt
 scaffold.py               ← sinh 1 pipeline từ spec JSON
 pipeline.example.json     ← mẫu spec đa-engine (rules_file, context_limit)
 test_scaffold.py          ← test của scaffold (codex, rules_file, context_limit, engine lạ)
-engine/                   ← 4 script generic (scaffold tự copy vào mỗi pipeline)
+engine/                   ← 5 script generic (scaffold tự copy vào mỗi pipeline)
   _engine.py              ← lõi: bảng ENGINES, resolve_engine, verify_output, chống-hijack...
   run_task.py             ← mở TUI engine của task (bypass perms)
   mark_done.py            ← verify + tick progress
-  orchestrate_commands.py ← chia ô Windows Terminal, fire-and-forget
+  orchestrate_commands.py ← chia ô Windows Terminal, mở bung TUI
+  wait_done.py            ← chờ theo sự kiện (chạy nền) tới khi mọi task ✅/❌ rồi báo cáo
 docs/
   01-architecture.md      ← kiến trúc + luồng dữ liệu
   02-cli-engines.md       ← bảng flag 3 CLI (kèm nguồn)

@@ -7,9 +7,11 @@ description: >
   dùng đưa MỘT yêu cầu lớn và muốn chia nhỏ thành nhiều task chạy đồng thời, hoặc giao nhiều
   việc cho nhiều engine khác nhau. Mỗi lần gọi: Claude TỰ phân tích yêu cầu → lên kế hoạch chia
   task → HỎI người dùng giao engine nào cho từng task → sinh spec JSON → chạy scaffold.py để sinh
-  thư mục pipeline (script .py + prompt + bảng tiến độ) → đưa người dùng lệnh chạy. KHÔNG dùng
-  subagent. Việc GIAO ENGINE cho session do NGƯỜI DÙNG quyết định (Claude phải hỏi, không tự chọn).
-  Sau khi bàn giao, Claude KHÔNG theo dõi các phiên đã spawn (tiết kiệm token).
+  thư mục pipeline (script .py + prompt + bảng tiến độ) → HỎI người dùng có muốn tự mở bung
+  TUI Windows Terminal và theo dõi để báo cáo khi xong không. KHÔNG dùng subagent. Việc GIAO ENGINE
+  cho session do NGƯỜI DÙNG quyết định (Claude phải hỏi, không tự chọn). Mặc định không poll
+  log/progress; chỉ khi người dùng đồng ý tự chạy & theo dõi thì chạy nền `wait_done.py` (chờ theo
+  sự kiện, 0 token khi chờ) rồi báo cáo ngay khi các pipeline hoàn tất.
 ---
 
 # Auto Pipeline Orchestrator (đa-engine, local, Windows Terminal)
@@ -109,15 +111,20 @@ Khi người dùng nói đại loại *"/auto-pipeline-orchestrator làm X, chia
    `AGENTS.md`, và file luật riêng nếu có).
 3. **Chạy scaffold:** `python "auto-pipeline-orchestrator/scaffold.py" "<repo>/pipelines/<slug>.spec.json"`.
    Nó sinh ra `pipelines/<slug>/` đầy đủ và in sẵn lệnh chạy.
-4. **Đưa người dùng lệnh chạy** (KHÔNG tự chạy agent — classifier sẽ chặn việc bạn spawn
-   agent-YOLO; và đúng tinh thần fire-and-forget người dùng tự bấm):
-   - Thử 1 ô trước: `python "pipelines/<slug>/run_task.py" 1`
-   - Bung tất cả: `python "pipelines/<slug>/orchestrate_commands.py"`
-5. **Dừng.** **KHÔNG theo dõi ô con** (không đọc log, không poll progress). Hết phần việc của bạn.
+4. **HỎI người dùng có muốn tự chạy (mở bung TUI) & theo dõi để báo cáo không.**
+   Sau khi `scaffold.py` chạy xong (có thể tự kiểm bằng `orchestrate_commands.py --dry-run`), **HỎI người dùng**:
+   *"Pipeline đã sẵn sàng. Bạn có muốn mình tự chạy `orchestrate_commands.py` (mở bung các ô TUI trên Windows Terminal, không chạy ngầm) và theo dõi đến khi xong để báo cáo kết quả luôn không, hay để bạn tự bấm chạy?"*
+   - **Nếu người dùng muốn tự chạy (fire-and-forget):** đưa lệnh chạy rồi **dừng**, KHÔNG theo dõi ô con:
+     - Thử 1 ô trước: `python "pipelines/<slug>/run_task.py" 1`
+     - Bung tất cả: `python "pipelines/<slug>/orchestrate_commands.py"`
+   - **Nếu người dùng đồng ý ("OK" / bảo tự chạy & theo dõi):**
+     1. **Mở bung TUI:** chạy `python "pipelines/<slug>/orchestrate_commands.py"` để mở Windows Terminal chia ô (TUYỆT ĐỐI KHÔNG chuyển agent con sang chạy ngầm/headless — mỗi ô phải mở bung TUI tương tác).
+     2. **Chờ theo sự kiện (0 token khi chờ):** chạy NỀN (`run_in_background`) lệnh `python "pipelines/<slug>/wait_done.py"`. Không poll định kỳ, không đọc `run_cache/`.
+     3. **Báo cáo ngay khi xong:** khi `wait_done.py` kết thúc và gọi bạn dậy (exit `0` = đủ ✅, `2` = có ❌, `3` = hết giờ), đọc kết quả `wait_done.py` / `progress.md` và **báo cáo đầy đủ ngay** cho người dùng (task nào ✅/❌, đường dẫn file output, lỗi nếu có). Nếu đang nối nhiều đợt, xử lý tiếp theo §5.
 
-> Bạn CÓ THỂ tự chạy `scaffold.py` và `orchestrate_commands.py --dry-run` (chỉ sinh file / in lệnh,
-> không spawn agent). Bạn KHÔNG tự chạy `run_task.py` hay `orchestrate_commands.py` thật (spawn
-> agent-YOLO) — để người dùng chạy.
+> Lưu ý: Bạn CÓ THỂ tự chạy `scaffold.py` và `orchestrate_commands.py --dry-run` bất cứ lúc nào.
+> Chỉ tự chạy `orchestrate_commands.py` thật (mở bung TUI) + `wait_done.py` (chạy nền) **sau khi đã hỏi
+> và được người dùng đồng ý**.
 
 ## 3.1. QUY TẮC ĐẶT TÊN OUTPUT (BẮT BUỘC — chống trùng `SKILL.md`)
 
