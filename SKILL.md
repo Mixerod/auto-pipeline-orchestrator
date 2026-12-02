@@ -125,6 +125,8 @@ Khi người dùng nói đại loại *"/auto-pipeline-orchestrator làm X, chia
      1. **Mở bung TUI:** chạy `python "pipelines/<slug>/orchestrate_commands.py"` để mở Windows Terminal chia ô (TUYỆT ĐỐI KHÔNG chuyển agent con sang chạy ngầm/headless — mỗi ô phải mở bung TUI tương tác).
      2. **Chờ theo sự kiện (0 token khi chờ):** chạy NỀN (background command của agent) lệnh
         `python "pipelines/<slug>/wait_done.py"`. Không poll định kỳ, không đọc `run_cache/`.
+        *(Nếu agent đang dùng không hỗ trợ chạy nền dài hạn, hãy báo người dùng khi các ô xong
+        thì nhắn lại để agent kiểm tra `progress.md` và báo cáo.)*
      3. **Báo cáo ngay khi xong:** khi `wait_done.py` kết thúc và gọi bạn dậy (exit `0` = đủ ✅, `2` = có ❌, `3` = hết giờ), đọc kết quả `wait_done.py` / `progress.md` và **báo cáo đầy đủ ngay** cho người dùng (task nào ✅/❌, đường dẫn file output, lỗi nếu có). Nếu đang nối nhiều đợt, xử lý tiếp theo §5.
 
 > Lưu ý: Bạn CÓ THỂ tự chạy `scaffold.py` và `orchestrate_commands.py --dry-run` bất cứ lúc nào.
